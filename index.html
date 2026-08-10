@@ -2846,6 +2846,11 @@
                 <button type="button" class="patch-toggle" id="patch-toggle" aria-label="Patchnotes anzeigen" aria-expanded="false" aria-controls="patch-tooltip">📝</button>
                 <div class="patch-tooltip" id="patch-tooltip" role="note" aria-hidden="true">
                     <ul>
+                        <li><strong>2026-08-10</strong>
+                            <ul>
+                                <li><strong>Tägliche Aufgaben:</strong> Rerolls ziehen offene Aufgaben jetzt zuverlässig neu aus dem gesamten Aufgabenpool</li>
+                            </ul>
+                        </li>
                         <li><strong>2026-08-03</strong>
                             <ul>
                                 <li><strong>Permanente Upgrades:</strong> 15 neue Langzeit-Upgrades erweitern Produktion, Ereignisse, Abenteuer und Offline-Fortschritt</li>
@@ -3240,7 +3245,7 @@
         const SAVE_KEY = 'ls_cookie_clicker_v2'
         const LOCAL_SAVE_PREFIX = 'CCL1'
         const LOCAL_SAVE_SALT = 'cc.local.integrity.2026.07.v1'
-        const APP_VERSION = '2026.08.03.5'
+        const APP_VERSION = '2026.08.10.1'
         const VERSION_FILE_PATH = 'version.json'
         const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000
         const BASE_TAP = 1
@@ -6434,7 +6439,15 @@
 
             const allDefinitions = dailyTaskDefinitions(`${state.daily.date}-reroll-${used}-${Math.random()}`)
             const lockedTypes = new Set(lockedTasks.map((task) => task.type))
-            const candidates = allDefinitions.filter((task) => !lockedTypes.has(task.type))
+            const currentTypes = new Set(state.daily.tasks.map((task) => task.type))
+            const freshCandidates = allDefinitions.filter((task) => !currentTypes.has(task.type))
+            const candidates = freshCandidates.length >= openTasks.length
+                ? freshCandidates
+                : allDefinitions.filter((task) => !lockedTypes.has(task.type))
+            for (let index = candidates.length - 1; index > 0; index--) {
+                const swapIndex = Math.floor(Math.random() * (index + 1))
+                ;[candidates[index], candidates[swapIndex]] = [candidates[swapIndex], candidates[index]]
+            }
             const findDifferentAssignments = (taskIndex, available, assigned = []) => {
                 if (taskIndex >= openTasks.length) return assigned
                 const oldType = openTasks[taskIndex].type
